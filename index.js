@@ -98,7 +98,7 @@ const getImportDomain = (importPath, paths) => {
 }
 
 const importRule = {
-    "create": context => ({":statement": node => {
+    "create": context => {
         const opts = context.options?.[0] ?? {}
         let paths = {}
         if (opts.useTSConfig) {
@@ -108,43 +108,45 @@ const importRule = {
             paths = {...paths, ...opts.domains}
         }
         if (!Object.keys(paths).length) {
-            return
-        }
-        const {"path": importPath, isType} = getImportDetails(node) ?? {}
-        if (!importPath) {
-            return
+            return {}
         }
         const ownDomain = getOwnDomain(context, paths)
-        const importDomain = getImportDomain(importPath, paths)
-        if (opts.shared?.includes(importDomain)) {
-            // Ignore modules in the shared list from being reported
-            return
-        }
-        if (!opts.reportOutside && !ownDomain) {
-            // Ignore if no domain is found for the file
-            return
-        }
-        if (!opts.reportTypes && isType) {
-            // Ignore if the import is a type
-            return
-        }
-        if (opts.allowedCrossings?.[ownDomain]?.includes(importDomain)) {
-            // Ignore if the crossing is allowed
-            return
-        }
-        if (importDomain && importDomain !== ownDomain) {
-            // Report if the import of a domain and not part of this domain
-            context.report({
-                "data": {
-                    "imdomain": importDomain,
-                    "owndomain": ownDomain ?? "<none>",
-                    "path": importPath
-                },
-                "messageId": "import",
-                node
-            })
-        }
-    }}),
+        return {":statement": node => {
+            const {"path": importPath, isType} = getImportDetails(node) ?? {}
+            if (!importPath) {
+                return
+            }
+            const importDomain = getImportDomain(importPath, paths)
+            if (opts.shared?.includes(importDomain)) {
+                // Ignore modules in the shared list from being reported
+                return
+            }
+            if (!opts.reportOutside && !ownDomain) {
+                // Ignore if no domain is found for the file
+                return
+            }
+            if (!opts.reportTypes && isType) {
+                // Ignore if the import is a type
+                return
+            }
+            if (opts.allowedCrossings?.[ownDomain]?.includes(importDomain)) {
+                // Ignore if the crossing is allowed
+                return
+            }
+            if (importDomain && importDomain !== ownDomain) {
+                // Report if the import of a domain and not part of this domain
+                context.report({
+                    "data": {
+                        "imdomain": importDomain,
+                        "owndomain": ownDomain ?? "<none>",
+                        "path": importPath
+                    },
+                    "messageId": "import",
+                    node
+                })
+            }
+        }}
+    },
     "meta": {
         "docs": {
             "description": "Find/prevent cross-module imports in your codebase",
